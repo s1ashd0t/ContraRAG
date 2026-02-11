@@ -1,0 +1,35 @@
+[
+  {
+    "id": "pricing-policy-2024",
+    "title": "Pricing & Packaging",
+    "source": "Pricing & Packaging",
+    "team": "Growth",
+    "author": "Growth Operations",
+    "published_at": "2024-08-19",
+    "authority": "high",
+    "content": "Enterprise pricing begins at $1,200 per month, billed annually. The plan includes 25 seats and SSO.",
+    "created_at": "2024-08-19T10:00:00.000Z"
+  },
+  {
+    "id": "sales-enablement-q3",
+    "title": "Q3 Sales Enablement",
+    "source": "Q3 Sales Enablement",
+    "team": "Sales",
+    "author": "Sales Enablement",
+    "published_at": "2024-08-08",
+    "authority": "medium",
+    "content": "Use $999 per month as the Enterprise entry point in early conversations. This rate is available to annual commitments.",
+    "created_at": "2024-08-08T10:00:00.000Z"
+  },
+  {
+    "id": "board-pricing-review",
+    "title": "FY24 Board Pricing Review",
+    "source": "FY24 Board Pricing Review",
+    "team": "Finance",
+    "author": "Finance",
+    "published_at": "2024-06-03",
+    "authority": "high",
+    "content": "The approved monthly floor for Enterprise is $1,000. Exceptions require VP Sales approval.",
+    "created_at": "2024-06-03T10:00:00.000Z"
+  }
+]
