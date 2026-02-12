@@ -18,9 +18,12 @@
     "dotenv": "^17.4.2",
     "express": "^5.2.1",
     "lucide-react": "latest",
+    "mammoth": "^1.12.1",
     "multer": "^2.2.0",
+    "pdf-parse": "^2.4.5",
     "react": "latest",
     "react-dom": "latest",
-    "vite": "latest"
+    "vite": "latest",
+    "word-extractor": "^1.0.4"
   }
 }

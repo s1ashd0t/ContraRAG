@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import dotenv from 'dotenv'
 import crypto from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -6,15 +6,20 @@ import { fileURLToPath } from 'node:url'
 import express from 'express'
 import multer from 'multer'
 import { GoogleGenAI } from '@google/genai'
+import { PDFParse } from 'pdf-parse'
+import mammoth from 'mammoth'
+import WordExtractor from 'word-extractor'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const root = path.resolve(__dirname, '..')
+dotenv.config({ path: path.join(root, '.env') })
 const dataDirectory = path.join(root, 'data')
 const documentsPath = path.join(dataDirectory, 'documents.json')
 const embeddingsPath = path.join(dataDirectory, 'embeddings.json')
 const gemini = process.env.GEMINI_API_KEY ? new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }) : null
 const app = express()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
+const allowedExtensions = new Set(['.txt', '.md', '.csv', '.json', '.pdf', '.doc', '.docx'])
 
 app.use(express.json({ limit: '1mb' }))
 
@@ -37,6 +42,23 @@ const clean = (value, fallback = '') => String(value || fallback).trim().slice(0
 const ageLabel = (date) => {
   const days = Math.max(0, Math.round((Date.now() - new Date(date).getTime()) / 86_400_000))
   return days === 0 ? 'today' : `${days}d ago`
+}
+
+async function extractText(file) {
+  const extension = path.extname(file.originalname).toLowerCase()
+  if (!allowedExtensions.has(extension)) throw Object.assign(new Error('Supported formats: PDF, DOC, DOCX, TXT, MD, CSV, and JSON.'), { status: 415 })
+  let text = ''
+  if (extension === '.pdf') {
+    const parser = new PDFParse({ data: new Uint8Array(file.buffer) })
+    try { text = (await parser.getText()).text } finally { await parser.destroy() }
+  } else if (extension === '.docx') {
+    text = (await mammoth.extractRawText({ buffer: file.buffer })).value
+  } else if (extension === '.doc') {
+    text = (await new WordExtractor().extract(file.buffer)).getBody()
+  } else {
+    text = file.buffer.toString('utf8')
+  }
+  return text.replace(/\u0000/g, '').replace(/\r\n/g, '\n').trim().slice(0, 500_000)
 }
 
 const cosineSimilarity = (left, right) => {
@@ -147,9 +169,8 @@ app.get('/api/documents', async (_req, res) => {
 
 app.post('/api/documents', upload.single('document'), async (req, res, next) => {
   try {
-    if (!req.file) return res.status(400).json({ error: 'Attach a .txt, .md, .csv, or .json document.' })
-    if (!/\.(txt|md|csv|json)$/i.test(req.file.originalname)) return res.status(400).json({ error: 'This first version accepts .txt, .md, .csv, and .json files.' })
-    const content = req.file.buffer.toString('utf8').trim()
+    if (!req.file) return res.status(400).json({ error: 'Attach a source document.' })
+    const content = await extractText(req.file)
     if (!content) return res.status(400).json({ error: 'The document is empty.' })
     const doc = {
       id: crypto.randomUUID(), title: clean(req.body.title, req.file.originalname), source: clean(req.body.source, req.file.originalname),
